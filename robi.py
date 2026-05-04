@@ -6,7 +6,7 @@ import os
 import csv
 
 # --- KONFIGURATION ---
-MY_API_KEY = "AIzaSyBrpriDC78mnG1697Gzv1HUlZtmxoA8vos" 
+MY_API_KEY = "ENTER_API_KEY" 
 
 try:
     client = genai.Client(api_key=MY_API_KEY)
