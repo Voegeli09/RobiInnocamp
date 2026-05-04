@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zukunfts-Wünsche | Einstein-Roboter</title>
+    <style>
+        :root {
+            --hsg-green: #00643a;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background-color: var(--hsg-green);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        header h1 { margin: 0; font-size: 2.5rem; }
+        header p { margin-top: 10px; opacity: 0.9; }
+        
+        .container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .status-badge {
+            background-color: #e0f2e9;
+            color: var(--hsg-green);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        /* Kleiner pulsierender Punkt für den Live-Status */
+        .live-dot {
+            height: 10px;
+            width: 10px;
+            background-color: #00C851;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 200, 81, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 200, 81, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 200, 81, 0); }
+        }
+        
+        .wish-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+            border-left: 5px solid transparent;
+        }
+        .wish-card:hover { transform: translateY(-3px); }
+        
+        .wish-content h3 { margin: 0 0 10px 0; color: var(--hsg-green); font-size: 1.4rem; }
+        .wish-content p { margin: 0; line-height: 1.5; color: #555; font-size: 1.1rem; }
+        .wish-meta {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 12px;
+            font-weight: bold;
+        }
+        
+        .like-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 60px;
+            margin-left: 20px;
+        }
+        .like-btn {
+            background: none;
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .like-btn:hover { border-color: var(--hsg-green); background-color: #f0fdf4; }
+        .like-count { margin-top: 8px; font-weight: bold; font-size: 1.2rem; color: var(--hsg-green); }
+
+        /* Highlight für den Eintrag mit den meisten Likes */
+        .top-wish { border-left: 5px solid gold; background-color: #fffdf0; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #888;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Future-Maker-Board</h1>
+        <p>Das digitale Gedächtnis unseres Einstein-Roboters am Campus.</p>
+    </header>
+
+    <div class="container">
+        <div class="controls">
+            <h2>Aktuelle Zukunfts-Wünsche</h2>
+            <div class="status-badge">
+                <span class="live-dot"></span>
+                Live verbunden mit Einstein
+            </div>
+        </div>
+
+        <div id="wishes-container">
+            <div class="empty-state">Lade Daten vom Roboter...</div>
+        </div>
+    </div>
+
+    <script>
+        // Das "Gedächtnis" der Webseite für euren Pitch (merkt sich die Likes)
+        const gelikteWuensche = new Set(); 
+
+        async function ladeWuensche() {
+            try {
+                const response = await fetch('kummerkasten.csv?t=' + new Date().getTime());
+                if (!response.ok) throw new Error("CSV-Datei nicht gefunden");
+
+                const data = await response.text();
+                const zeilen = data.split('\n');
+                const container = document.getElementById('wishes-container');
+                container.innerHTML = ''; 
+                
+                let alleWuensche = [];
+                
+                for (let i = 1; i < zeilen.length; i++) {
+                    if (zeilen[i].trim() === '') continue; 
+                    const spalten = zeilen[i].split(';'); 
+                    
+                    if (spalten.length >= 4) {
+                        alleWuensche.push({
+                            id: spalten[0],
+                            title: spalten[1],
+                            description: spalten[2],
+                            location: spalten[3],
+                            likes: parseInt(spalten[4]) || 0 
+                        });
+                    }
+                }
+
+                if (alleWuensche.length === 0) {
+                    container.innerHTML = '<div class="empty-state">Noch keine Wünsche vorhanden. Sprich mit Einstein!</div>';
+                    return;
+                }
+
+                // WICHTIG: Sortieren (Zählt die echten Likes aus der CSV + den lokalen Klick auf der Webseite zusammen)
+                alleWuensche.sort((a, b) => {
+                    let likesA = a.likes + (gelikteWuensche.has(a.id) ? 1 : 0);
+                    let likesB = b.likes + (gelikteWuensche.has(b.id) ? 1 : 0);
+                    return likesB - likesA;
+                });
+
+                alleWuensche.forEach((wish, index) => {
+                    // Prüfen, ob wir das schon geklickt haben
+                    const isLiked = gelikteWuensche.has(wish.id);
+                    let displayLikes = wish.likes;
+                    if (isLiked) displayLikes++; // Den Klick zur Anzeige addieren
+
+                    // Optik für gelikte Buttons
+                    const likeHerz = isLiked ? '💚' : '🤍';
+                    const likeStyle = isLiked ? 'background-color: #e0f2e9; border-color: #00643a;' : '';
+                    
+                    const isTop = index === 0 && alleWuensche.length > 1 && displayLikes > 0;
+                    const card = document.createElement('div');
+                    card.className = `wish-card ${isTop ? 'top-wish' : ''}`;
+                    
+                    card.innerHTML = `
+                        <div class="wish-content">
+                            <h3>${wish.title}</h3>
+                            <p>"${wish.description}"</p>
+                            <div class="wish-meta">📍 Aufgenommen von Einstein • Ort: ${wish.location}</div>
+                        </div>
+                        <div class="like-section">
+                            <button class="like-btn" style="${likeStyle}" onclick="klickLike('${wish.id}', this)">${likeHerz}</button>
+                            <div class="like-count">${displayLikes}</div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                console.error("Fehler beim Laden der CSV:", error);
+                document.getElementById('wishes-container').innerHTML = 
+                    '<div class="empty-state" style="color: red;">Warte auf erste Daten von Einstein... (CSV nicht gefunden)</div>';
+            }
+        }
+
+        // Die neue, echte Like-Funktion (ohne Pop-up!)
+        function klickLike(id, btnElement) {
+            // Wenn schon gelikt wurde, mach nichts (verhindert Spam-Klicken)
+            if (gelikteWuensche.has(id)) {
+                return; 
+            }
+            
+            // Im Gedächtnis speichern
+            gelikteWuensche.add(id);
+
+            // Sofort auf dem Bildschirm umbauen
+            btnElement.innerHTML = '💚';
+            btnElement.style.backgroundColor = '#e0f2e9';
+            btnElement.style.borderColor = '#00643a';
+            
+            let countElement = btnElement.nextElementSibling;
+            let currentCount = parseInt(countElement.innerText);
+            countElement.innerText = currentCount + 1;
+        }
+
+        // Startet alles
+        ladeWuensche();
+        setInterval(ladeWuensche, 3000);
+    </script>
+</body>
+</html>
